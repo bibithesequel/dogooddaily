@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DoGoodDaily — Log & Celebrate Global Acts of Kindness</title>
+  <meta name="description" content="A lightweight, no-friction platform to share and discover everyday positive actions worldwide.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌱</text></svg>">
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Top Announcement / Total Counter Banner -->
+  <header class="app-header">
+    <div class="container header-content">
+      <div class="brand">
+        <span class="brand-icon">🌱</span>
+        <div class="brand-text">
+          <h1 class="brand-title">DoGoodDaily</h1>
+          <p class="brand-tagline">Small acts. Worldwide ripple.</p>
+        </div>
+      </div>
+      
+      <div class="total-counter-card" id="totalCounterCard" title="Total good deeds logged globally">
+        <div class="counter-badge">
+          <span class="live-dot"></span> LIVE TALLY
+        </div>
+        <div class="counter-number-wrap">
+          <span class="counter-number" id="totalDeedsCount">0</span>
+          <span class="counter-label">Deeds Done Worldwide 🌍</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- Left Column: Fast Submission Form -->
+    <section class="submission-section">
+      <div class="card form-card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="card-icon">✨</span>
+            <div>
+              <h2 class="card-title">Log a Good Deed</h2>
+              <p class="card-subtitle">Takes &lt; 30 seconds. No login required.</p>
+            </div>
+          </div>
+          <button type="button" class="btn-ghost" id="inspireMeBtn" title="Get kindness inspiration">
+            💡 Inspire Me
+          </button>
+        </div>
+
+        <form id="deedForm" class="deed-form" novalidate>
+          <!-- Name Field -->
+          <div class="form-group">
+            <div class="label-row">
+              <label for="userName">Your Name <span class="required-star">*</span></label>
+              <button type="button" class="btn-text-link" id="anonToggleBtn">Stay Anonymous</button>
+            </div>
+            <div class="input-wrapper">
+              <span class="input-icon">👤</span>
+              <input 
+                type="text" 
+                id="userName" 
+                name="name" 
+                placeholder="e.g. Maya, Alex, or a kind neighbor" 
+                maxlength="50" 
+                required
+                autocomplete="name"
+              >
+            </div>
+            <div class="field-error" id="nameError">Please enter your name or use &quot;Anonymous&quot;.</div>
+          </div>
+
+          <!-- Country Field -->
+          <div class="form-group">
+            <label for="userCountry">Where did this happen? <span class="optional-pill">Optional</span></label>
+            <div class="input-wrapper">
+              <span class="input-icon">📍</span>
+              <select id="userCountry" name="country">
+                <option value="">🌍 Anywhere / Worldwide</option>
+                <!-- Populated dynamically via JS -->
+              </select>
+            </div>
+          </div>
+
+          <!-- Category Chips -->
+          <div class="form-group">
+            <label>Category <span class="optional-pill">Optional</span></label>
+            <div class="category-chips" id="categoryChips">
+              <button type="button" class="chip active" data-category="Kindness">💛 Kindness</button>
+              <button type="button" class="chip" data-category="Community">🤝 Community</button>
+              <button type="button" class="chip" data-category="Environment">🌿 Eco & Planet</button>
+              <button type="button" class="chip" data-category="Helping Hand">🤲 Helping Hand</button>
+              <button type="button" class="chip" data-category="Everyday Hero">⭐ Everyday Hero</button>
+            </div>
+            <input type="hidden" id="selectedCategory" name="category" value="Kindness">
+          </div>
+
+          <!-- Deed Description Field -->
+          <div class="form-group">
+            <div class="label-row">
+              <label for="deedDescription">What positive action was done? <span class="required-star">*</span></label>
+              <span class="char-counter"><span id="charCount">0</span>/280</span>
+            </div>
+            <textarea 
+              id="deedDescription" 
+              name="description" 
+              rows="3" 
+              placeholder="e.g. Paid for someone's coffee, picked up litter in the park, helped a neighbor carry groceries..." 
+              maxlength="280"
+              required
+            ></textarea>
+            <div class="field-error" id="descError">Please share a brief description of the good deed.</div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="submitBtn">
+            <span class="btn-text">Share to the World</span>
+            <span class="btn-icon">🚀</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Quick Kindness Prompt / Tip Box -->
+      <div class="inspiration-banner" id="inspirationBanner">
+        <div class="banner-icon">💬</div>
+        <div class="banner-text">
+          <strong>Need an idea?</strong> <span id="promptText">Leave an encouraging sticky note for a coworker or family member today.</span>
+        </div>
+        <button class="banner-refresh" id="nextPromptBtn" title="Next idea">🔄</button>
+      </div>
+    </section>
+
+    <!-- Right Column: Public Live Feed -->
+    <section class="feed-section">
+      <div class="feed-header">
+        <div>
+          <h2 class="feed-title">Public Kindness Feed</h2>
+          <p class="feed-subtitle">Live stream of everyday heroes making a difference.</p>
+        </div>
+
+        <!-- Filter / Search Controls -->
+        <div class="feed-controls">
+          <div class="search-input-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="feedSearch" placeholder="Search deeds, names, countries...">
+            <button type="button" id="clearSearchBtn" class="clear-search-btn" style="display: none;">✕</button>
+          </div>
+          <select id="feedFilterCategory" class="filter-select">
+            <option value="ALL">All Categories</option>
+            <option value="Kindness">💛 Kindness</option>
+            <option value="Community">🤝 Community</option>
+            <option value="Environment">🌿 Eco & Planet</option>
+            <option value="Helping Hand">🤲 Helping Hand</option>
+            <option value="Everyday Hero">⭐ Everyday Hero</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Live Feed Container -->
+      <div id="deedsFeed" class="deeds-feed" aria-live="polite">
+        <!-- Deed cards will be rendered dynamically here -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyFeedState" class="empty-state" style="display: none;">
+        <div class="empty-emoji">🕊️</div>
+        <h3>No deeds found</h3>
+        <p>No deeds match your current search. Be the first to log one!</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="assertive"></div>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <div class="container footer-content">
+      <p class="footer-copy">
+        <strong>DoGoodDaily</strong> — Open, private, and free forever. 
+        Zero logins. No tracking. Pure positive vibes.
+      </p>
+      <div class="footer-links">
+        <a href="https://github.com/bibithesequel/dogooddaily" target="_blank" rel="noopener noreferrer" class="footer-link">
+          <svg height="16" width="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
+          View on GitHub
+        </a>
+        <span class="footer-dot">•</span>
+        <span class="footer-tag">Spread kindness daily 🌱</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/confetti.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
