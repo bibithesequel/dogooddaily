@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DoGoodDaily — Moderation & Control Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">
+</head>
+<body class="admin-body">
+
+  <!-- Passcode Unlock Gate Modal -->
+  <div id="authGate" class="auth-gate-overlay">
+    <div class="auth-card">
+      <div class="auth-icon">🛡️</div>
+      <h2>Moderation Control Center</h2>
+      <p>Enter your owner passcode to manage comments, filter spam, and review flagged messages.</p>
+      
+      <form id="authForm" class="auth-form">
+        <div class="form-group">
+          <label for="adminPinInput">Passcode / PIN</label>
+          <div class="input-wrapper">
+            <span class="input-icon">🔑</span>
+            <input type="password" id="adminPinInput" placeholder="Enter admin passcode" autocomplete="current-password" required>
+            <button type="button" id="togglePinVisBtn" class="pin-toggle-btn" title="Toggle password visibility">👁️</button>
+          </div>
+          <div class="field-error" id="authError">Incorrect passcode. Please try again.</div>
+          <p class="auth-hint">Default passcode: <code>dogoodadmin</code> (can be changed inside)</p>
+        </div>
+        
+        <button type="submit" class="btn btn-primary">
+          <span>Unlock Control Panel</span>
+          <span>🔓</span>
+        </button>
+        <a href="index.html" class="btn-text-link auth-back-link">← Return to Public Site</a>
+      </form>
+    </div>
+  </div>
+
+  <!-- Authenticated Control Center Layout -->
+  <div id="adminApp" style="display: none;">
+    <!-- Top Admin Header -->
+    <header class="admin-header">
+      <div class="container header-content">
+        <div class="brand">
+          <span class="brand-icon">🛡️</span>
+          <div>
+            <div class="admin-title-row">
+              <h1 class="brand-title">Control Center</h1>
+              <span class="admin-badge">Owner Mode</span>
+            </div>
+            <p class="brand-tagline">Moderate deeds, remove spam & configure filters</p>
+          </div>
+        </div>
+
+        <div class="admin-nav-actions">
+          <a href="index.html" class="btn-ghost admin-top-btn">
+            <span>🌍</span>
+            <span>View Public Site</span>
+          </a>
+          <button type="button" id="logoutBtn" class="btn-ghost admin-top-btn" title="Lock Dashboard">
+            <span>🔒</span>
+            <span>Lock</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container admin-main">
+      <!-- KPI Stats Grid -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon-wrap bg-blue">🌍</div>
+          <div class="stat-info">
+            <span class="stat-label">Total Logged</span>
+            <strong class="stat-value" id="kpiTotal">0</strong>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrap bg-emerald">✅</div>
+          <div class="stat-info">
+            <span class="stat-label">Live on Feed</span>
+            <strong class="stat-value" id="kpiLive">0</strong>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrap bg-amber">⚠️</div>
+          <div class="stat-info">
+            <span class="stat-label">Flagged / Spam</span>
+            <strong class="stat-value" id="kpiFlagged">0</strong>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrap bg-rose">🚫</div>
+          <div class="stat-info">
+            <span class="stat-label">Hidden / Quarantined</span>
+            <strong class="stat-value" id="kpiHidden">0</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Moderation Panel with Tabs -->
+      <section class="admin-panel card">
+        <div class="admin-panel-header">
+          <!-- Navigation Tabs -->
+          <div class="admin-tabs" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="all" role="tab">
+              📋 All Deeds (<span id="tabCountAll">0</span>)
+            </button>
+            <button type="button" class="tab-btn" data-tab="flagged" role="tab">
+              ⚠️ Flagged Spam & Suggestive (<span id="tabCountFlagged">0</span>)
+            </button>
+            <button type="button" class="tab-btn" data-tab="hidden" role="tab">
+              🚫 Hidden & Quarantined (<span id="tabCountHidden">0</span>)
+            </button>
+            <button type="button" class="tab-btn" data-tab="settings" role="tab">
+              ⚙️ Safety & Blocklist Rules
+            </button>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="admin-bulk-actions">
+            <button type="button" id="bulkDeleteFlaggedBtn" class="btn-danger-outline" title="Delete all flagged spam in one click">
+              🧹 Delete All Flagged Spam
+            </button>
+            <button type="button" id="exportDataBtn" class="btn-ghost" title="Export deeds as JSON">
+              📥 Export Data
+            </button>
+            <button type="button" id="rescanBtn" class="btn-ghost" title="Re-scan all deeds with current blocklist">
+              🔄 Re-scan Filter
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 1, 2, 3: Deeds Moderation Table -->
+        <div id="deedsTabContent" class="tab-pane active">
+          <!-- Filter & Search Toolbar -->
+          <div class="admin-toolbar">
+            <div class="search-input-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="adminSearch" placeholder="Search by author, text, country, or flag reason...">
+            </div>
+            <select id="adminCategoryFilter" class="filter-select">
+              <option value="ALL">All Categories</option>
+              <option value="Kindness">💛 Kindness</option>
+              <option value="Community">🤝 Community</option>
+              <option value="Environment">🌿 Eco & Planet</option>
+              <option value="Helping Hand">🤲 Helping Hand</option>
+              <option value="Everyday Hero">⭐ Everyday Hero</option>
+            </select>
+          </div>
+
+          <!-- Moderation Items List -->
+          <div id="adminDeedsList" class="admin-deeds-list">
+            <!-- Dynamically populated -->
+          </div>
+
+          <!-- Empty Tab State -->
+          <div id="adminEmptyState" class="empty-state" style="display: none;">
+            <div class="empty-emoji">🎉</div>
+            <h3>No entries in this view</h3>
+            <p>Everything is clean and organized!</p>
+          </div>
+        </div>
+
+        <!-- Tab 4: Blocklist & Settings -->
+        <div id="settingsTabContent" class="tab-pane" style="display: none;">
+          <div class="settings-grid">
+            <!-- Keyword Blocklist Manager -->
+            <div class="settings-card">
+              <div class="settings-card-header">
+                <h3>🚫 Prohibited Keywords & Patterns</h3>
+                <p>Messages containing these words are flagged or auto-quarantined.</p>
+              </div>
+
+              <form id="addKeywordForm" class="add-keyword-form">
+                <input type="text" id="newKeywordInput" placeholder="Add keyword or phrase (e.g. spamword)" required>
+                <button type="submit" class="btn btn-primary btn-sm">Add Word</button>
+              </form>
+
+              <div class="blocklist-chips" id="blocklistChips">
+                <!-- Dynamically rendered -->
+              </div>
+              <button type="button" id="resetBlocklistBtn" class="btn-text-link" style="margin-top: 1rem;">
+                Restore Default Safety Dictionary
+              </button>
+            </div>
+
+            <!-- Safety Policy Settings -->
+            <div class="settings-card">
+              <div class="settings-card-header">
+                <h3>🛡️ Moderation Policy</h3>
+                <p>Control automated protection behavior.</p>
+              </div>
+
+              <div class="policy-toggle-group">
+                <label class="toggle-label">
+                  <input type="checkbox" id="autoQuarantineToggle" checked>
+                  <div>
+                    <strong>Auto-Quarantine Suspicious Deeds</strong>
+                    <p>Automatically hide submissions containing links, spam, or suggestive terms from the public feed until approved.</p>
+                  </div>
+                </label>
+
+                <label class="toggle-label">
+                  <input type="checkbox" id="blockLinksToggle" checked>
+                  <div>
+                    <strong>Flag Raw Web Links / URLs</strong>
+                    <p>Prevent external spam links and affiliate advertisements.</p>
+                  </div>
+                </label>
+              </div>
+
+              <hr class="settings-divider">
+
+              <div class="settings-card-header">
+                <h3>🔑 Change Admin Passcode</h3>
+                <p>Update the PIN used to access this control page.</p>
+              </div>
+
+              <form id="changePinForm" class="change-pin-form">
+                <div class="form-group">
+                  <input type="password" id="newPinInput" placeholder="New passcode (min 4 characters)" minlength="4" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Update Passcode</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit Deed Modal -->
+  <dialog id="editDeedModal" class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>✏️ Edit / Redact Deed</h3>
+        <button type="button" class="modal-close-btn" id="closeEditModalBtn">✕</button>
+      </div>
+      <form id="editDeedForm">
+        <input type="hidden" id="editDeedId">
+        <div class="form-group">
+          <label for="editDeedAuthor">Author Name</label>
+          <input type="text" id="editDeedAuthor" required maxlength="50">
+        </div>
+        <div class="form-group">
+          <label for="editDeedText">Deed Description</label>
+          <textarea id="editDeedText" rows="4" required maxlength="280"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="cancelEditBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="assertive"></div>
+
+  <!-- Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/moderation.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

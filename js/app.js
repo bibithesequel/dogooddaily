@@ -1,6 +1,6 @@
 /**
  * DoGoodDaily — Main Application Controller
- * Handles UI interactions, feed rendering, reactions, search & submission
+ * Handles UI interactions, public feed rendering, reactions, search & submission
  */
 
 (function () {
@@ -42,10 +42,8 @@
     updatePrompt();
 
     // Subscribe to DB changes
-    window.db.subscribe((updatedDeeds) => {
-      allDeeds = updatedDeeds;
-      renderFeed();
-      updateTotalCounter(allDeeds.length);
+    window.db.subscribe(async () => {
+      await loadDeeds();
     });
 
     // Auto update relative timestamps every minute
@@ -67,7 +65,7 @@
   // Feed Loading & Rendering
   // =========================================================================
   async function loadDeeds() {
-    allDeeds = await window.db.getAllDeeds();
+    allDeeds = await window.db.getPublicDeeds();
     updateTotalCounter(allDeeds.length);
     renderFeed();
   }
@@ -251,11 +249,14 @@
         description: desc
       });
 
-      // Confetti burst from submit button location
-      const rect = submitBtn.getBoundingClientRect();
-      window.launchConfetti(rect.left + rect.width / 2, rect.top);
-
-      showToast('🎉 Your good deed has been logged for the world to see!');
+      if (newDeed.hidden) {
+        showToast('Thank you! Your submission has been received and queued for review 🛡️', 'info');
+      } else {
+        // Confetti burst from submit button location
+        const rect = submitBtn.getBoundingClientRect();
+        window.launchConfetti(rect.left + rect.width / 2, rect.top);
+        showToast('🎉 Your good deed has been logged for the world to see!');
+      }
 
       // Reset form
       deedForm.reset();
@@ -305,7 +306,7 @@
 
   function showToast(message, type = 'success') {
     const toast = document.createElement('div');
-    toast.className = `toast ${type === 'success' ? 'toast-success' : ''}`;
+    toast.className = `toast ${type === 'success' ? 'toast-success' : type === 'info' ? 'toast-info' : 'toast-error'}`;
     toast.textContent = message;
     toastContainer.appendChild(toast);
 
